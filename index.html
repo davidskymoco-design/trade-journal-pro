@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Trade Journal Pro</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#18263c;--text:#edf3ff;--muted:#9aabc4;--line:#293951;--green:#28c58b;--red:#ff647c;--blue:#70a7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:#071326;font-weight:700}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.danger{background:#552535;color:#ffdce3}.wrap{max-width:1100px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}.brand{font-size:23px;font-weight:800}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin:14px 0}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.stat{background:var(--panel2);padding:15px;border-radius:12px}.stat strong{display:block;font-size:23px;margin-top:5px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:var(--green);color:#06251b}.field{display:flex;flex-direction:column;gap:6px;margin:9px 0}.field label{font-size:13px;color:var(--muted)}input,select,textarea{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d1728;color:var(--text)}textarea{min-height:75px;resize:vertical}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.trade{padding:13px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:var(--panel2)}.win{color:var(--green)}.loss{color:var(--red)}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.day{min-height:68px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;font-size:12px}.day b{display:block;font-size:14px}.day .pnl{font-size:11px;margin-top:5px}.note{font-size:13px;color:var(--muted);line-height:1.5}.error{color:#ff9aaa}.success{color:var(--green)}a{color:var(--blue)}@media(max-width:520px){.wrap{padding:12px}.panel{padding:13px}.day{min-height:58px;padding:4px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top"><div><div class="brand">Trade Journal Pro</div><div class="muted">Your private trading journal · cloud sync</div></div><button id="themeBtn" class="secondary">Light mode</button></header>
+ <section id="setup" class="panel">
+  <h2>Connect your journal</h2>
+  <p class="note">Enter your existing Supabase project details. Use the Project URL and the publishable key only. Never enter a secret key or database password here.</p>
+  <div class="field"><label>Supabase Project URL</label><input id="projectUrl" placeholder="https://your-project.supabase.co" autocomplete="url"></div>
+  <div class="field"><label>Supabase publishable key</label><input id="publicKey" placeholder="sb_publishable_..." autocomplete="off"></div>
+  <button id="saveConfig">Save connection</button><p id="setupMsg" class="note"></p>
+ </section>
+ <section id="auth" class="panel hidden">
+  <h2>Sign in to your journal</h2>
+  <div class="formgrid"><div class="field"><label>Email</label><input id="email" type="email" autocomplete="email"></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password"></div></div>
+  <div class="row"><button id="signIn">Sign in</button><button id="signUp" class="secondary">Create account</button><button id="editConfig" class="secondary">Connection settings</button></div>
+  <p id="authMsg" class="note"></p>
+ </section>
+ <main id="app" class="hidden">
+  <div class="row"><div><h2 id="welcome">Dashboard</h2><div class="muted" id="userEmail"></div></div><button id="signOut" class="secondary">Sign out</button></div>
+  <div class="grid">
+   <div class="stat"><span class="muted">Net P&L</span><strong id="netPnl">$0.00</strong></div>
+   <div class="stat"><span class="muted">Win rate</span><strong id="winRate">0%</strong></div>
+   <div class="stat"><span class="muted">Average realised R</span><strong id="avgR">0.00R</strong></div>
+   <div class="stat"><span class="muted">Total trades</span><strong id="totalTrades">0</strong></div>
+  </div>
+  <div class="panel"><div class="tabs"><button class="active" data-tab="calendar">Calendar</button><button class="secondary" data-tab="trades">Trade log</button><button class="secondary" data-tab="reports">Reports</button><button id="addTrade">+ Add trade</button></div></div>
+  <section id="calendarView" class="panel">
+   <div class="row"><button id="prevMonth" class="secondary">←</button><h3 id="monthTitle"></h3><button id="nextMonth" class="secondary">→</button></div>
+   <div class="calendar" id="calendar"></div>
+  </section>
+  <section id="tradesView" class="panel hidden"><h3>Trade log</h3><div id="tradeList"></div></section>
+  <section id="reportsView" class="panel hidden"><h3>Reports</h3><div id="reportText" class="note"></div></section>
+  <section id="editor" class="panel hidden">
+   <div class="row"><h3 id="editorTitle">Add trade</h3><button id="closeEditor" class="secondary">Close</button></div>
+   <form id="tradeForm">
+    <input id="tradeId" type="hidden">
+    <div class="formgrid">
+     <div class="field"><label>Date</label><input id="tradeDate" type="date" required></div>
+     <div class="field"><label>Entry time</label><input id="entryTime" type="time"></div>
+     <div class="field"><label>Account</label><input id="accountName" placeholder="10K challenge"></div>
+     <div class="field"><label>Symbol</label><input id="symbol" placeholder="GBPUSD" required></div>
+     <div class="field"><label>Direction</label><select id="direction"><option>Long</option><option>Short</option></select></div>
+     <div class="field"><label>Session</label><select id="session"><option>Asia</option><option>London</option><option>New York</option><option>Other</option></select></div>
+     <div class="field"><label>Setup</label><input id="setupName" placeholder="1D–1H–5M continuation"></div>
+     <div class="field"><label>Grade</label><select id="grade"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+     <div class="field"><label>Entry price</label><input id="entryPrice" type="number" step="any"></div>
+     <div class="field"><label>Stop loss</label><input id="stopLoss" type="number" step="any"></div>
+     <div class="field"><label>Take profit</label><input id="takeProfit" type="number" step="any"></div>
+     <div class="field"><label>Exit price</label><input id="exitPrice" type="number" step="any"></div>
+     <div class="field"><label>Profit / loss ($)</label><input id="pnl" type="number" step="any" value="0"></div>
+     <div class="field"><label>Fees ($)</label><input id="fees" type="number" step="any" value="0"></div>
+     <div class="field"><label>Risk amount ($)</label><input id="riskAmount" type="number" step="any"></div>
+     <div class="field"><label>Realised R</label><input id="realisedR" type="number" step="any"></div>
+     <div class="field"><label>Duration (minutes)</label><input id="duration" type="number" step="1"></div>
+     <div class="field"><label>Emotion</label><input id="emotion" placeholder="Calm, impatient..."></div>
+     <div class="field"><label>Daily bias</label><input id="dailyBias"></div>
+     <div class="field"><label>1H point of interest</label><input id="h1Poi"></div>
+     <div class="field"><label>5M execution</label><input id="m5Execution"></div>
+     <div class="field"><label>Video URL</label><input id="videoUrl" type="url" placeholder="https://..."></div>
+    </div>
+    <div class="field"><label>Review</label><textarea id="review"></textarea></div>
+    <div class="field"><label>Mistakes</label><textarea id="mistakes"></textarea></div>
+    <div class="field"><label>Notes</label><textarea id="notes"></textarea></div>
+    <div class="field"><label>Trade screenshots (choose from phone)</label><input id="screenshots" type="file" accept="image/*" multiple></div>
+    <p id="existingShots" class="note"></p>
+    <button type="submit" id="saveTrade">Save trade</button><p id="formMsg" class="note"></p>
+   </form>
+  </section>
+ </main>
+</div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+let cfg={url:'',key:''},token='',user=null,trades=[],month=new Date(),shots=[];
+const fields={trade_date:'tradeDate',entry_time:'entryTime',account_name:'accountName',symbol:'symbol',direction:'direction',session:'session',setup:'setupName',grade:'grade',entry_price:'entryPrice',stop_loss:'stopLoss',take_profit:'takeProfit',exit_price:'exitPrice',pnl:'pnl',fees:'fees',risk_amount:'riskAmount',realised_r:'realisedR',duration_minutes:'duration',emotion:'emotion',daily_bias:'dailyBias',h1_poi:'h1Poi',m5_execution:'m5Execution',video_url:'videoUrl',review:'review',mistakes:'mistakes',notes:'notes'};
+const numeric=new Set(['entry_price','stop_loss','take_profit','exit_price','pnl','fees','risk_amount','realised_r','duration_minutes']);
+function msg(id,text,cls='note'){ $(id).textContent=text; $(id).className=cls; }
+function config(){try{cfg=JSON.parse(localStorage.getItem('tjp_config')||'{}')}catch(e){cfg={}} $('projectUrl').value=cfg.url||'';$('publicKey').value=cfg.key||''; if(cfg.url&&cfg.key){$('setup').classList.add('hidden');$('auth').classList.remove('hidden')} }
+function api(path,opts={}){const headers={'apikey':cfg.key,'Content-Type':'application/json',...(opts.headers||{})};if(token)headers.Authorization='Bearer '+token;return fetch(cfg.url.replace(/\/$/,'')+path,{...opts,headers}).then(async r=>{let d;try{d=await r.json()}catch(e){d={}}if(!r.ok)throw new Error(d.msg||d.message||d.error_description||d.error||('Request failed ('+r.status+')'));return d})}
+function saveConfig(){let url=$('projectUrl').value.trim().replace(/\/$/,'');let key=$('publicKey').value.trim();if(!/^https:\/\/[^/]+\.supabase\.co$/.test(url)||!key){msg('setupMsg','Please enter the full Supabase Project URL and publishable key.','error');return}cfg={url,key};localStorage.setItem('tjp_config',JSON.stringify(cfg));$('setup').classList.add('hidden');$('auth').classList.remove('hidden');msg('authMsg','Connection details saved on this device.','success')}
+async function auth(type){let email=$('email').value.trim(),password=$('password').value;if(!email||!password){msg('authMsg','Enter your email and password.','error');return}msg('authMsg','Please wait...');try{let endpoint=type==='signup'?'/auth/v1/signup':'/auth/v1/token?grant_type=password';let data=await api(endpoint,{method:'POST',body:JSON.stringify({email,password})});if(type==='signup'&&!data.access_token){msg('authMsg','Account created. Check your email and confirm it, then sign in.','success');return}token=data.access_token;user=data.user||data;localStorage.setItem('tjp_session',JSON.stringify({token,user}));await loadTrades();showApp()}catch(e){msg('authMsg',e.message,'error')}}
+async function loadSession(){try{let s=JSON.parse(localStorage.getItem('tjp_session')||'null');if(s&&s.token&&cfg.url){token=s.token;user=s.user;await loadTrades();showApp()}}catch(e){localStorage.removeItem('tjp_session')}}
+async function loadTrades(){trades=await api('/rest/v1/trades?select=*&order=trade_date.desc,entry_time.desc');}
+function showApp(){$('auth').classList.add('hidden');$('setup').classList.add('hidden');$('app').classList.remove('hidden');$('userEmail').textContent=user?.email||'';render()}
+function money(n){return '$'+Number(n||0).toFixed(2)}
+function render(){let net=trades.reduce((s,t)=>s+Number(t.pnl||0)-Number(t.fees||0),0),wins=trades.filter(t=>Number(t.pnl||0)>0).length,avg=trades.length?trades.reduce((s,t)=>s+Number(t.realised_r||0),0)/trades.length:0;$('netPnl').textContent=money(net);$('netPnl').className=net>=0?'win':'loss';$('winRate').textContent=(trades.length?wins/trades.length*100:0).toFixed(1)+'%';$('avgR').textContent=avg.toFixed(2)+'R';$('totalTrades').textContent=trades.length;renderCalendar();renderList();$('reportText').textContent='Winning trades: '+wins+' · Losing trades: '+trades.filter(t=>Number(t.pnl||0)<0).length+' · Average realised R: '+avg.toFixed(2)+'R · Net P&L after fees: '+money(net)}
+function renderCalendar(){let y=month.getFullYear(),m=month.getMonth();$('monthTitle').textContent=month.toLocaleDateString(undefined,{month:'long',year:'numeric'});let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<div class="muted">'+x+'</div>').join('');let first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();for(let i=0;i<first;i++)html+='<div></div>';for(let d=1;d<=days;d++){let ds=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),dayTrades=trades.filter(t=>t.trade_date===ds),p=dayTrades.reduce((s,t)=>s+Number(t.pnl||0)-Number(t.fees||0),0);html+='<div class="day"><b>'+d+'</b><span class="muted">'+dayTrades.length+' trades</span>'+(dayTrades.length?'<div class="pnl '+(p>=0?'win':'loss')+'">'+money(p)+'</div>':'')+'</div>'}$('calendar').innerHTML=html}
+function renderList(){$('tradeList').innerHTML=trades.length?'':'<p class="muted">No trades yet. Tap Add trade to record your first trade.</p>';for(const t of trades){let div=document.createElement('div');div.className='trade';let top=document.createElement('div');top.className='row';let name=document.createElement('strong');name.textContent=(t.symbol||'Trade')+' · '+(t.direction||'');let result=document.createElement('strong');result.className=Number(t.pnl||0)>=0?'win':'loss';result.textContent=money(Number(t.pnl||0)-Number(t.fees||0))+' · '+Number(t.realised_r||0).toFixed(2)+'R';top.append(name,result);let detail=document.createElement('div');detail.className='note';detail.textContent=(t.trade_date||'')+' · '+(t.session||'')+' · '+(t.setup||'');let actions=document.createElement('div');actions.className='row';let edit=document.createElement('button');edit.className='secondary';edit.textContent='Edit';edit.onclick=()=>openEditor(t);let del=document.createElement('button');del.className='danger';del.textContent='Delete';del.onclick=()=>deleteTrade(t.id);actions.append(edit,del);div.append(top,detail,actions);$('tradeList').append(div)}}
+function tab(name){['calendar','trades','reports'].forEach(x=>$(x+'View').classList.toggle('hidden',x!==name));document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===name);b.classList.toggle('secondary',b.dataset.tab!==name)})}
+function openEditor(t){$('tradeForm').reset();$('tradeId').value=t?.id||'';$('editorTitle').textContent=t?'Edit trade':'Add trade';$('tradeDate').value=t?.trade_date||new Date().toISOString().slice(0,10);$('entryTime').value=t?.entry_time||'';shots=t?.screenshot_paths||[];$('existingShots').textContent=shots.length?'Existing screenshots: '+shots.length+' (kept when saving)':'';for(const [k,id] of Object.entries(fields)){if(t&&t[k]!==null&&t[k]!==undefined)$(id).value=t[k]}$('formMsg').textContent='';$('editor').classList.remove('hidden');$('editor').scrollIntoView({behavior:'smooth'})}
+async function uploadFiles(files){let paths=[...shots];for(const f of files){let safe=f.name.replace(/[^a-zA-Z0-9._-]/g,'_');let path=user.id+'/'+Date.now()+'_'+safe;let res=await fetch(cfg.url+'/storage/v1/object/trade-screenshots/'+path,{method:'POST',headers:{apikey:cfg.key,Authorization:'Bearer '+token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f});if(!res.ok)throw new Error('Screenshot upload failed. Check your storage bucket and policies.');paths.push(path)}return paths}
+async function saveTrade(e){e.preventDefault();$('saveTrade').disabled=true;msg('formMsg','Saving trade...');try{let row={user_id:user.id,screenshot_paths:await uploadFiles($('screenshots').files)};for(const [k,id] of Object.entries(fields)){let v=$(id).value;row[k]=v===''?null:(numeric.has(k)?Number(v):v)}row.updated_at=new Date().toISOString();let id=$('tradeId').value;if(id){await api('/rest/v1/trades?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)})}else{row.created_at=new Date().toISOString();await api('/rest/v1/trades',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)})}await loadTrades();render();$('editor').classList.add('hidden');tab('trades')}catch(e){msg('formMsg',e.message,'error')}finally{$('saveTrade').disabled=false}}
+async function deleteTrade(id){if(!confirm('Delete this trade?'))return;try{await api('/rest/v1/trades?id=eq.'+encodeURIComponent(id),{method:'DELETE'});await loadTrades();render()}catch(e){alert(e.message)}}
+$('saveConfig').onclick=saveConfig;$('editConfig').onclick=()=>{$('auth').classList.add('hidden');$('setup').classList.remove('hidden')};$('signIn').onclick=()=>auth('signin');$('signUp').onclick=()=>auth('signup');$('signOut').onclick=()=>{token='';user=null;trades=[];localStorage.removeItem('tjp_session');$('app').classList.add('hidden');$('auth').classList.remove('hidden')};$('addTrade').onclick=()=>openEditor(null);$('closeEditor').onclick=()=>$('editor').classList.add('hidden');$('tradeForm').onsubmit=saveTrade;$('prevMonth').onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$('nextMonth').onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));$('themeBtn').onclick=()=>{let light=document.body.dataset.theme!=='light';document.body.dataset.theme=light?'light':'dark';document.documentElement.style.setProperty('--bg',light?'#f3f6fb':'#0b1220');document.documentElement.style.setProperty('--panel',light?'#fff':'#121d30');document.documentElement.style.setProperty('--panel2',light?'#edf2f8':'#18263c');document.documentElement.style.setProperty('--text',light?'#172235':'#edf3ff');document.documentElement.style.setProperty('--muted',light?'#63738a':'#9aabc4');document.documentElement.style.setProperty('--line',light?'#d6deea':'#293951');$('themeBtn').textContent=light?'Dark mode':'Light mode'};
+config();if(cfg.url&&cfg.key)loadSession();
+})();
+</script>
+</body>
+</html>
